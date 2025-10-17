@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Expense Tracker</h1>
+
+    <div class="form">
+      <input type="text" id="title" placeholder="Expense Title">
+      <input type="number" id="amount" placeholder="Amount (₹)">
+      <input type="date" id="date">
+      <button id="add-btn">Add Expense</button>
+    </div>
+
+    <div class="summary">
+      <h3>Total: ₹<span id="total">0</span></h3>
+      <button id="clear-all">Clear All</button>
+    </div>
+
+    <table id="expense-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Amount (₹)</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="expense-list"></tbody>
+    </table>
+  </div>
+  <script>
+    const titleInput = document.getElementById("title");
+const amountInput = document.getElementById("amount");
+const dateInput = document.getElementById("date");
+const addBtn = document.getElementById("add-btn");
+const list = document.getElementById("expense-list");
+const totalEl = document.getElementById("total");
+const clearBtn = document.getElementById("clear-all");
+
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+let editId = null;
+
+function saveExpenses() {
+  localStorage.setItem("expenses", JSON.stringify(expenses));
+}
+
+function renderExpenses() {
+  list.innerHTML = "";
+  let total = 0;
+
+  expenses.forEach((exp) => {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${exp.title}</td>
+      <td>${exp.amount}</td>
+      <td>${exp.date}</td>
+      <td>
+        <button class="edit" onclick="editExpense('${exp.id}')">✏️</button>
+        <button class="delete" onclick="deleteExpense('${exp.id}')">🗑️</button>
+      </td>
+    `;
+
+    list.appendChild(row);
+    total += Number(exp.amount);
+  });
+
+  totalEl.textContent = total;
+  saveExpenses();
+}
+
+function addExpense() {
+  const title = titleInput.value.trim();
+  const amount = amountInput.value.trim();
+  const date = dateInput.value;
+
+  if (!title || !amount || !date) {
+    alert("Please fill all fields!");
+    return;
+  }
+
+  if (editId) {
+    // Update existing
+    const expense = expenses.find((e) => e.id === editId);
+    expense.title = title;
+    expense.amount = amount;
+    expense.date = date;
+    editId = null;
+    addBtn.textContent = "Add Expense";
+  } else {
+    const newExpense = {
+      id: Date.now().toString(),
+      title,
+      amount,
+      date,
+    };
+    expenses.push(newExpense);
+  }
+
+  titleInput.value = "";
+  amountInput.value = "";
+  dateInput.value = "";
+  renderExpenses();
+}
+
+function editExpense(id) {
+  const exp = expenses.find((e) => e.id === id);
+  titleInput.value = exp.title;
+  amountInput.value = exp.amount;
+  dateInput.value = exp.date;
+  editId = id;
+  addBtn.textContent = "Update";
+}
+
+function deleteExpense(id) {
+  if (confirm("Delete this expense?")) {
+    expenses = expenses.filter((e) => e.id !== id);
+    renderExpenses();
+  }
+}
+
+function clearAll() {
+  if (confirm("Clear all expenses?")) {
+    expenses = [];
+    renderExpenses();
+  }
+}
+
+addBtn.addEventListener("click", addExpense);
+clearBtn.addEventListener("click", clearAll);
+
+// Initialize date and list
+dateInput.value = new Date().toISOString().split("T")[0];
+renderExpenses();
+
+  </script>
+
+
+  <style>
+    * {
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+body {
+  background: #f7f7f7;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 800px;
+  background: #fff;
+  margin: 50px auto;
+  border-radius: 10px;
+  padding: 20px 30px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align: center;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.form input {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  outline: none;
+}
+
+.form button {
+  background-color: #4f46e5;
+  color: #fff;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.form button:hover {
+  background-color: #4338ca;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f0f0ff;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.summary h3 {
+  margin: 0;
+}
+
+#clear-all {
+  background-color: #ef4444;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#clear-all:hover {
+  background-color: #dc2626;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: center;
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+td button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 5px 8px;
+  border-radius: 5px;
+}
+
+td button.edit {
+  color: #2563eb;
+}
+
+td button.delete {
+  color: #ef4444;
+}
+
+@media (max-width: 600px) {
+  .form {
+    flex-direction: column;
+  }
+}
+
+  </style>
+</body>
+</html>
